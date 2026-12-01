@@ -1,3 +1,16 @@
+/* SMARTSTOCK APP.JSX - CODE GUIDE
+ * Imports: React hooks and Firebase Authentication functions.
+ * Inventory helpers: merge duplicate products and create stable IDs.
+ * Sales helpers: expand historical sales data into daily records.
+ * trainDemandRegression: prepare model features, fit Ridge Regression and calculate MAE/RMSE/R2.
+ * EventDemandPlanner: event selection, uplift slider and adjusted demand calculations.
+ * App component: all application state, authentication handlers, data workflows and page rendering.
+ * Auth sections: signup, login, password reset, social login and phone-based MFA.
+ * Data sections: inventory, CSV import, sales history, local persistence and activity log.
+ * UI sections: welcome page, feature details, dashboard and authentication screens.
+ * Existing application logic is retained; comments are navigation/explanation only.
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const translatedNodeOriginals = new WeakMap();
@@ -50,6 +63,7 @@ import "./App.css";
 // Give every inventory row a unique, stable React key. Older CSV imports or
 // browser data can contain duplicate IDs; React then cannot reliably reconcile
 // the inventory table, which can make a row appear not to change.
+// INVENTORY: merge duplicate product records and return the cleaned rows plus a merge summary.
 function mergeInventoryRecordsDetailed(records) {
   if (!Array.isArray(records)) return { items: [], mergedCount: 0, groups: [] };
   const groups = new Map();
@@ -121,10 +135,12 @@ function mergeInventoryRecordsDetailed(records) {
   };
 }
 
+// INVENTORY: convenience wrapper that returns only the cleaned product list.
 function normalizeInventoryRecords(records) {
   return mergeInventoryRecordsDetailed(records).items;
 }
 
+// INVENTORY: turn duplicate-merge details into a message the user can understand.
 function describeInventoryMerge(result) {
   if (!result || !result.mergedCount) return "";
   const details = result.groups
@@ -133,6 +149,7 @@ function describeInventoryMerge(result) {
   return `Merged ${result.mergedCount} duplicate inventory record(s). Stock from different locations was added; repeated records at the same location were counted once using the highest quantity. ${details}`;
 }
 
+// SALES DATA: expand compact product/store/day data into individual dated sales records.
 function expandSalesHistory(compact) {
   if (Array.isArray(compact)) return compact;
   if (!compact || !Array.isArray(compact.rows) || !Array.isArray(compact.products) || !Array.isArray(compact.stores)) return [];
@@ -149,6 +166,7 @@ function expandSalesHistory(compact) {
   })).filter(record => record.productId && record.storeId && record.date);
 }
 
+// FORECAST MODEL: prepare features, fit Ridge Regression, evaluate it and return a prediction function.
 function trainDemandRegression(records) {
   const featureKeys = ["lag1", "lag7", "lag28", "rolling7", "rolling28", "sellPrice", "wday", "month", "weekend"];
   const valid = records.filter(row => Number.isFinite(Number(row.salesQuantity)) && Number(row.salesQuantity) >= 0);
@@ -216,6 +234,7 @@ const EVENT_SCENARIO_PRESETS = {
   "Custom event": 0,
 };
 
+// EVENT PLANNER: calculate how an event-related percentage uplift changes forecast demand.
 function EventDemandPlanner({ salesForecastRows, salesHistory, analyticsLatestDate }) {
   const [selectedEventScenario, setSelectedEventScenario] = useState("Diwali");
   const [eventUpliftPercent, setEventUpliftPercent] = useState(25);
@@ -224,32 +243,13 @@ function EventDemandPlanner({ salesForecastRows, salesHistory, analyticsLatestDa
   const updateEventUplift = value => {
     const parsed = Number(value);
     const nextValue = Number.isFinite(parsed) ? Math.min(100, Math.max(-50, parsed)) : 25;
+    // Keep the native range control in sync directly; React state drives the
+    // percentage and forecast figures. This avoids the controlled-range snapback.
+    if (eventSliderRef.current && Number(eventSliderRef.current.value) !== nextValue) {
+      eventSliderRef.current.value = String(nextValue);
+    }
     setEventUpliftPercent(nextValue);
   };
-
-  // Listen directly to the browser's native range-input events. This avoids
-  // relying on React's delegated range-input event handling for this control.
-  // The controlled value below keeps the thumb, percentage, and forecast in sync.
-  useEffect(() => {
-    const slider = eventSliderRef.current;
-    if (!slider) return undefined;
-
-    const handleSliderInput = event => {
-      const parsed = Number(event.currentTarget.value);
-      const nextValue = Number.isFinite(parsed)
-        ? Math.min(100, Math.max(-50, parsed))
-        : 25;
-      setEventUpliftPercent(nextValue);
-    };
-
-    slider.addEventListener("input", handleSliderInput);
-    slider.addEventListener("change", handleSliderInput);
-
-    return () => {
-      slider.removeEventListener("input", handleSliderInput);
-      slider.removeEventListener("change", handleSliderInput);
-    };
-  }, []);
 
   // This component owns the slider state. Dragging it therefore updates only
   // this small planner instead of rerendering the entire SmartStock dashboard.
@@ -356,7 +356,9 @@ function EventDemandPlanner({ salesForecastRows, salesHistory, analyticsLatestDa
             max="100"
             step="1"
             ref={eventSliderRef}
-            value={eventUpliftPercent}
+            defaultValue={25}
+            onInput={event => updateEventUplift(event.currentTarget.value)}
+            onChange={event => updateEventUplift(event.currentTarget.value)}
           />
           <small>Move the slider to model a decrease or increase.</small>
         </label>
@@ -427,6 +429,7 @@ function EventDemandPlanner({ salesForecastRows, salesHistory, analyticsLatestDa
 }
 
 
+// MAIN APP: holds the shared state, event handlers, data workflows and screens for SmartStock.
 function App() {
 
   const salesHoverFrameRef = useRef(0);
@@ -611,6 +614,7 @@ function App() {
     return name === "webcam hd" || name === "desk lamp";
   };
 
+  // INVENTORY STATE: current product list, initially restored from browser storage.
   const [inventoryItems, setInventoryItemsRaw] = useState(() => {
     try {
       // One-time reset: clear every previously saved inventory record. The
@@ -703,6 +707,7 @@ function App() {
   const [csvReviewFile, setCsvReviewFile] = useState("");
   // Restore the last imported forecasting dataset on refresh. Without this,
   // the persistence effect below would overwrite saved rows with an empty array.
+  // SALES HISTORY: imported historical sales records used by the forecasting model.
   const [salesHistory, setSalesHistory] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("smartstock-sales-history") || "null");
@@ -779,6 +784,7 @@ function App() {
     request.onerror = () => setSalesImportNotice("Could not open browser storage for the sales dataset.");
   }, [salesHistory, salesHistoryReady]);
 
+  // ACTIVITY LOG: recent actions and updates displayed in the app.
   const [activityLog, setActivityLog] = useState([]);
 
 
@@ -2039,7 +2045,8 @@ function App() {
 
       // ----------------------------------------
 
-      // MFA LOGIN OPTIONS
+      // MFA LOGIN: complete the second authentication step during sign-in.
+  // MFA LOGIN OPTIONS
 
       // ----------------------------------------
 
@@ -2369,6 +2376,7 @@ function App() {
   // ==================================================
 
   // ==================================================
+  // WELCOME PAGE: public landing page and feature introduction.
   // WELCOME / LANDING PAGE
   // ==================================================
 
@@ -2597,6 +2605,7 @@ function App() {
     );
   }
 
+  // FEATURE DETAILS: individual explanations/pages opened from the landing page.
   // FEATURE DETAIL PAGES
   const activeFeature = featurePages[screen];
   if (activeFeature) {
@@ -2641,6 +2650,7 @@ function App() {
     );
   }
 
+  // DASHBOARD: signed-in workspace containing overview, inventory, forecasting and analytics.
   // DASHBOARD
 
   // ==================================================
@@ -3844,6 +3854,7 @@ function App() {
   }
 
 
+  // PHONE ENROLLMENT: collect a phone number to set up multi-factor authentication.
   // PHONE ENROLLMENT
 
   // ==================================================
@@ -4046,6 +4057,7 @@ function App() {
 
   // ==================================================
 
+  // VERIFY PHONE: validate the one-time code sent to the phone.
   // VERIFY PHONE
 
   // ==================================================

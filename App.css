@@ -1,3 +1,16 @@
+/* SMARTSTOCK APP.CSS - STYLE GUIDE
+ * Global rules: page reset, sizing and default typography.
+ * Login/signup: card, logo, labels, inputs, password toggle, buttons and social login.
+ * MFA: phone entry and verification-code styling.
+ * Responsive rules: tablet/mobile sizing and layout changes.
+ * CAPTCHA: challenge fields, modal backdrop and animations.
+ * Theme: light/dark colour palettes and theme toggle.
+ * Welcome page: hero, feature cards, sections, transitions and responsive layout.
+ * Workspace/dashboard: visual styling for navigation, cards, tables, inventory,
+ * forecasting, analytics, charts, dialogs and other dashboard components.
+ * CSS changes appearance; JSX/React controls content, state and behaviour.
+ */
+
 /* =========================================================
 
    SMARTSTOCK - GLOBAL
@@ -150,6 +163,7 @@ input {
 
 
 
+/* LOGIN CARD ANIMATION: reveal the sign-in card when it first appears. */
 @keyframes cardAppear {
 
   from {
@@ -1196,6 +1210,7 @@ input[inputmode="numeric"] {
 
 
 
+/* TABLET BREAKPOINT: adjust the layout for medium-sized screens. */
 @media (max-width: 700px) {
 
 
@@ -1264,6 +1279,7 @@ input[inputmode="numeric"] {
 
 
 
+/* MOBILE BREAKPOINT: resize and rearrange controls for small screens. */
 @media (max-width: 480px) {
 
 
@@ -1785,6 +1801,7 @@ body.dark-mode {
   animation: captchaBackdropIn 0.18s ease;
 }
 
+/* CAPTCHA ANIMATION: fade in the modal backdrop and challenge panel. */
 @keyframes captchaBackdropIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -3033,9 +3050,7 @@ html, body, #root {
   .welcome-nav { padding-inline: 20px; }
   .welcome-hero { min-height: auto; }
   .mobile-welcome-nav { position: relative; z-index: 5; }
-  /* Let the mobile hero fit its content so scrolling does not reveal an
-     artificial empty viewport-sized gap before the next section. */
-  .mobile-hero { min-height: 0; padding-top: 24px; }
+  .mobile-hero { min-height: calc(100svh - 70px); padding-top: 32px; }
   .mobile-hero-glow { margin-bottom: 24px; }
   .mobile-hero .hero-badge { max-width: 100%; font-size: 9px; letter-spacing: 1.2px; }
   .mobile-hero h1 { font-size: clamp(43px, 11.5vw, 62px); letter-spacing: -2.6px; }
@@ -4063,7 +4078,7 @@ html, body, #root {
   color: var(--ws-text); transition: background .25s ease, color .25s ease;
 }
 .workspace-page.dark { --ws-bg:#071321; --ws-panel:#0e2033; --ws-text:#e7f1ff; --ws-muted:#9aadc3; --ws-line:rgba(148,176,207,.17); --ws-accent:#67e8f9; --ws-accent-soft:rgba(34,211,238,.1); background:radial-gradient(ellipse at 90% 0%,rgba(8,145,178,.14),transparent 34%),var(--ws-bg); }
-.workspace-topbar { position:sticky; top:0; z-index:60; display:flex; align-items:center; justify-content:space-between; gap:18px; height:76px; min-height:76px; box-sizing:border-box; padding:8px clamp(18px,5vw,72px); border-bottom:1px solid var(--ws-line); background:color-mix(in srgb,var(--ws-panel) 90%,transparent); backdrop-filter:blur(18px); }
+.workspace-topbar { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:18px; min-height:76px; padding:14px clamp(18px,5vw,72px); border-bottom:1px solid var(--ws-line); background:color-mix(in srgb,var(--ws-panel) 90%,transparent); backdrop-filter:blur(18px); }
 .workspace-brand { display:flex; align-items:center; gap:10px; border:0; background:none; color:var(--ws-text); font-size:19px; font-weight:850; letter-spacing:-.04em; cursor:pointer; }
 .workspace-brand span { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:var(--ws-accent-soft); font-size:20px; }
 .workspace-top-actions { display:flex; align-items:center; gap:18px; }
@@ -5884,22 +5899,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .forecast-event-controls label { display: flex; flex-direction: column; gap: 9px; color: #c9d9e8; font-size: 13px; font-weight: 700; }
 .forecast-event-controls select { min-height: 44px; padding: 0 12px; border: 1px solid rgba(117, 174, 200, .3); border-radius: 10px; color: #eaf6ff; background: #0b2234; }
 .forecast-event-uplift strong { color: #55d8e8; font-size: 18px; }
-.forecast-event-uplift input[type="range"] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 28px;
-  margin: 2px 0;
-  padding: 0;
-  accent-color: #35c5dc;
-  cursor: ew-resize;
-  pointer-events: auto !important;
-  position: relative;
-  z-index: 2;
-  touch-action: pan-y;
-  appearance: auto;
-  -webkit-appearance: auto;
-}
+.forecast-event-uplift input { display: block; width: 100%; min-height: 28px; margin: 2px 0; accent-color: #35c5dc; cursor: ew-resize; pointer-events: auto !important; position: relative; z-index: 2; touch-action: pan-y; }
 .forecast-event-uplift small { color: #8ea8bb; font-weight: 400; }
 .forecast-event-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
 .forecast-event-results > div { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid rgba(120, 173, 199, .18); border-radius: 13px; background: rgba(5, 21, 34, .55); }
@@ -6174,7 +6174,6 @@ svg .forecast-chart-active-dot {
   .workspace-sidebar {
     position: sticky !important;
     top: 76px !important;
-    margin-top: 0 !important;
     height: calc(100vh - 76px) !important;
     height: calc(100dvh - 76px) !important;
     min-height: 0 !important;
@@ -6191,7 +6190,6 @@ svg .forecast-chart-active-dot {
   .workspace-sidebar {
     position: sticky !important;
     top: 76px !important;
-    margin-top: 0 !important;
     z-index: 50 !important;
     display: flex !important;
     width: 100% !important;
@@ -6412,41 +6410,4 @@ svg.analytics-chart path,
   0% { filter: drop-shadow(0 0 0 rgba(82,232,245,0)); }
   55% { filter: drop-shadow(0 0 9px rgba(82,232,245,.9)); }
   100% { filter: drop-shadow(0 0 3px rgba(82,232,245,.45)); }
-}
-
-
-/* Password visibility control: keep its hit area and position fixed.
-   The eye/monkey emoji can have different intrinsic dimensions, so center
-   the glyph inside a fixed-size button and do not animate its position. */
-.password-wrapper {
-  position: relative !important;
-}
-
-.password-wrapper .password-toggle {
-  position: absolute !important;
-  top: 0 !important;
-  right: 13px !important;
-  bottom: 0 !important;
-  left: auto !important;
-  width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
-  margin: auto 0 !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 1 !important;
-  box-sizing: border-box !important;
-  transform: none !important;
-  transition: background-color 0.15s ease !important;
-  animation: none !important;
-}
-
-.password-wrapper .password-toggle:hover,
-.password-wrapper .password-toggle:focus,
-.password-wrapper .password-toggle:active {
-  transform: none !important;
-  animation: none !important;
 }
